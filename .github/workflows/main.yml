@@ -5,13 +5,38 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: darkshredder/web-to-app-action@main
+      - name: Скачать код
+        uses: actions/checkout@v4
+
+      - name: Подготовить папку сайта
+        run: |
+          mkdir -p www
+          cp index.html www/
+
+      - name: Установить Node.js и Java
+        uses: actions/setup-node@v4
         with:
-          build-folder-path: "."
-          app-name: "MyHTMLApp"
-          output-folder-path: "apk"
-      - uses: actions/upload-artifact@v4
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Создать Android-проект через Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "BlockBlasty" "com.blockblasty.app" --web-dir=www
+          npx cap add android
+
+      - name: Собрать APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Сохранить готовый APK
+        uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: apk/*.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
